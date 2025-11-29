@@ -1,0 +1,32 @@
+version: "3.9"
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    container_name: sqlserver-db
+    environment:
+      ACCEPT_EULA: "Y"
+      SA_PASSWORD: "StrongPassword123!"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql_data:/var/opt/mssql
+    restart: always
+
+  sqlserver-init:
+    image: mcr.microsoft.com/mssql-tools:latest
+    container_name: sqlserver-init
+    depends_on:
+      - sqlserver
+    volumes:
+      - ./init.sql:/init.sql   # ⬅ FILE NÀY BẠN PHẢI ĐẶT ĐÚNG PATH
+    entrypoint: >
+      bash -c "
+      echo 'Waiting for SQL Server...' &&
+      sleep 20 &&
+      /opt/mssql-tools/bin/sqlcmd -S sqlserver -U sa -P StrongPassword123! -d master -i /init-db.sql &&
+      echo 'Database created successfully';
+      "
+
+volumes:
+  sql_data:
